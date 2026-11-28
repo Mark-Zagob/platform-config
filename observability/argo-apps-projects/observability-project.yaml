@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: observability
+  namespace: argocd
+spec:
+  description: "Platform Observability Stack (Metrics, Logs, Traces, Dashboards)"
+  sourceRepos:
+    - https://github.boschdevcloud.com/TUD7HC/iro-lab-vn-gitops.git
+    #- "*" # for all repository
+  destinations:
+    - namespace: observability
+      server: https://kubernetes.default.svc
+    - namespace: kube-system
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"
