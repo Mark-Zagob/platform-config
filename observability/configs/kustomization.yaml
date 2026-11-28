@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: observability
+
+resources:
+  - httproutes/service-httproute.yaml
+
+# (Giai đoạn tiếp theo sẽ khai báo configMapGenerator cho Dashboards ngay tại đây)
