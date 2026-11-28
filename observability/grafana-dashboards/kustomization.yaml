@@ -1,0 +1,6 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - 01-infra-compute-storage
+  - 02-infra-networking
+  - 03-platform-services

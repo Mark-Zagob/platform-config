@@ -6,5 +6,5 @@ resources:
   - httproutes/alertmanager-httproute.yaml
   - httproutes/grafana-httproute.yaml
   - httproutes/prometheus-httproute.yaml
-
+  - grafana-dashboards
 # (Giai đoạn tiếp theo sẽ khai báo configMapGenerator cho Dashboards ngay tại đây)

@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: observability
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    grafana_folder: "03-Platform-Services"
+configMapGenerator:
+  - name: dash-plat-argocd
+    files:
+      - argocd.json=json/argocd.json

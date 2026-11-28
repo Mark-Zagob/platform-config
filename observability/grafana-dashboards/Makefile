@@ -1,0 +1,16 @@
+.PHONY: fetch generate build validate apply
+
+fetch:
+	./scripts/fetch-and-sanitize.sh
+
+generate:
+	python3 ./scripts/generate-seaweedfs-dashboard.py
+
+build: fetch generate
+
+validate:
+	kubectl kustomize . > /dev/null
+	@echo "[OK] Kustomize manifests hợp lệ 100%!"
+
+apply: validate
+	kubectl apply --server-side -k .

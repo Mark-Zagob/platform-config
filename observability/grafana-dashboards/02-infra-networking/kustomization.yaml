@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: observability
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    grafana_folder: "02-Infra-Networking"
+configMapGenerator:
+  - name: dash-infra-haproxy
+    files:
+      - haproxy-full.json=json/haproxy-full.json
+  - name: dash-infra-ingress-nginx
+    files:
+      - ingress-nginx.json=json/ingress-nginx.json

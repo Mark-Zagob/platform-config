@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: grafana-dashboards
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.boschdevcloud.com/TUD7HC/iro-lab-vn-gitops.git
+    targetRevision: main
+    path: observability/grafana-dashboards
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true                 # An toàn tuyệt đối vì app này chỉ chứa ConfigMap Dashboard
+    syncOptions:
+      - ServerSideApply=true      # Bắt buộc cho các file JSON > 256KB như node-exporter-full (459KB)
+      - CreateNamespace=false
+
