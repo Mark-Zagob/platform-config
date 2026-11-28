@@ -8,7 +8,7 @@ spec:
   source:
     repoURL: https://github.boschdevcloud.com/TUD7HC/iro-lab-vn-gitops.git
     targetRevision: main
-    path: kube-prometheus-stack
+    path: ./observability/kube-prometheus-stack/
     helm:
       # BẮT BUỘC giữ đúng tên này để khớp với Grafana, Node-Exporter và PVC hiện tại
       releaseName: kube-prometheus-stack
