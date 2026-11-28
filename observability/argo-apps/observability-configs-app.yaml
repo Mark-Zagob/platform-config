@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: observability-configs
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.boschdevcloud.com/TUD7HC/iro-lab-vn-gitops.git
+    targetRevision: main # Hoặc nhánh bạn đang dùng
+    path: observability/configs
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  syncPolicy:
+    # Để Manual ở lần đầu để kiểm tra App Diff trước khi tiếp quản
+    syncOptions:
+      - ServerSideApply=true
+      - CreateNamespace=false
