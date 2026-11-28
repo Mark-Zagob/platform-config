@@ -5,7 +5,9 @@ metadata:
   namespace: observability
 spec:
   parentRefs:
-    - name: cilium-lab-gateway
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: cilium-lab-gateway
       namespace: gateway-system
       sectionName: https
   hostnames:
@@ -16,5 +18,9 @@ spec:
             type: PathPrefix
             value: /
       backendRefs:
-        - name: kp-stack-alertmanager
+        - group: ""
+          kind: Service
+          name: kp-stack-alertmanager
           port: 9093
+          weight: 1
+
