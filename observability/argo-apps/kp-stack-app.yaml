@@ -4,7 +4,7 @@ metadata:
   name: kube-prometheus-stack
   namespace: argocd
 spec:
-  project: observability
+  project: default
   sources:
     # Nguồn 1: Kéo trực tiếp Helm Chart OCI 93.11.0 qua Proxy
     - repoURL: ghcr.io/prometheus-community/charts
