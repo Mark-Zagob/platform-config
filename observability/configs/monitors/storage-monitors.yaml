@@ -1,0 +1,57 @@
+# 1. LONGHORN STORAGE ENGINE
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: longhorn-platform
+  namespace: observability
+spec:
+  namespaceSelector:
+    matchNames:
+      - longhorn-system
+  selector:
+    matchLabels:
+      app: longhorn-manager
+  endpoints:
+    - port: manager
+      interval: 30s
+---
+# 2. SEAWEEDFS MASTER & VOLUME
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: seaweedfs-master-volume
+  namespace: observability
+spec:
+  namespaceSelector:
+    matchNames:
+      - seaweedfs
+  selector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: ["seaweedfs"]
+      - key: app.kubernetes.io/component
+        operator: In
+        values: ["master", "volume"]
+  endpoints:
+    - port: metrics
+      interval: 30s
+---
+# 3. SEAWEEDFS FILER (Lọc theo nhãn monitoring=true để chống cào trùng headless service)
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: seaweedfs-filer
+  namespace: observability
+spec:
+  namespaceSelector:
+    matchNames:
+      - seaweedfs
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: seaweedfs
+      app.kubernetes.io/component: filer
+      monitoring: "true"
+  endpoints:
+    - port: metrics
+      interval: 30s
