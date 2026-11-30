@@ -4,20 +4,18 @@ metadata:
   name: kube-prometheus-stack
   namespace: argocd
   annotations:
-    # Bắt buộc đi cặp với ServerSideApply=true trên ArgoCD v3.5 để nhờ kube-apiserver tính diff chính xác
+    argocd.argoproj.io/sync-wave: "1"
     argocd.argoproj.io/compare-options: ServerSideDiff=true
 spec:
   project: default
   sources:
-    # Nguồn 1: Kéo trực tiếp Helm Chart OCI 93.11.0 qua Proxy
     - repoURL: ghcr.io
       chart: prometheus-community/charts/kube-prometheus-stack
       targetRevision: 93.11.0
       helm:
         releaseName: kube-prometheus-stack
         valueFiles:
-          - $values/observability/values/kp-stack-values.yaml
-    # Nguồn 2: Tham chiếu tới Git nội bộ chỉ để đọc file kp-stack-values.yaml
+          - $values/observability/pillars/01-metrics/values.yaml
     - repoURL: https://github.boschdevcloud.com/TUD7HC/iro-lab-vn-gitops.git
       targetRevision: main
       ref: values

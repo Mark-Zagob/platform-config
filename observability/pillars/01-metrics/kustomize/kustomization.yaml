@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  # External VM ScrapeConfigs
+  - scrapeconfigs/external-lbs.yaml
+
+  # Cluster ServiceMonitors & PodMonitors
+  - monitors/storage-monitors.yaml
+  - monitors/networking-monitors.yaml
+  - monitors/platform-services-monitors.yaml
+
+  # PrometheusRules cảnh báo (sẽ bổ sung tại rules/)

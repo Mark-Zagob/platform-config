@@ -1,22 +1,24 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: observability-configs
+  name: observability-metrics-configs
   namespace: argocd
   annotations:
-    # Bắt buộc đi cặp với ServerSideApply=true trên ArgoCD v3.5 để nhờ kube-apiserver tính diff chính xác
+    argocd.argoproj.io/sync-wave: "2"
     argocd.argoproj.io/compare-options: ServerSideDiff=true
 spec:
   project: default
   source:
     repoURL: https://github.boschdevcloud.com/TUD7HC/iro-lab-vn-gitops.git
-    targetRevision: main # Hoặc nhánh bạn đang dùng
-    path: observability/configs
+    targetRevision: main
+    path: observability/pillars/01-metrics/kustomize
   destination:
     server: https://kubernetes.default.svc
     namespace: observability
   syncPolicy:
-    # Để Manual ở lần đầu để kiểm tra App Diff trước khi tiếp quản
+    automated:
+      selfHeal: true
+      prune: true
     syncOptions:
       - ServerSideApply=true
       - CreateNamespace=false

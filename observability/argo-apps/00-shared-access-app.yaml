@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: observability-shared-access
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+    argocd.argoproj.io/compare-options: ServerSideDiff=true
+spec:
+  project: default
+  source:
+    repoURL: https://github.boschdevcloud.com/TUD7HC/iro-lab-vn-gitops.git
+    targetRevision: main
+    path: observability/00-shared-access
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false                # Giữ prune: false ở tầng mạng/route để bảo vệ an toàn tối đa
+    syncOptions:
+      - ServerSideApply=true
+      - CreateNamespace=false

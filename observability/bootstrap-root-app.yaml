@@ -1,25 +1,23 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: grafana-dashboards
+  name: observability-root
   namespace: argocd
   annotations:
-    # Bắt buộc đi cặp với ServerSideApply=true trên ArgoCD v3.5 để nhờ kube-apiserver tính diff chính xác
     argocd.argoproj.io/compare-options: ServerSideDiff=true
 spec:
   project: default
   source:
     repoURL: https://github.boschdevcloud.com/TUD7HC/iro-lab-vn-gitops.git
     targetRevision: main
-    path: observability/grafana-dashboards
+    path: observability/argo-apps
   destination:
     server: https://kubernetes.default.svc
-    namespace: observability
+    namespace: argocd
   syncPolicy:
     automated:
       selfHeal: true
-      prune: true                 # An toàn tuyệt đối vì app này chỉ chứa ConfigMap Dashboard
+      prune: false                # Chốt an toàn SRE: Không bao giờ tự xóa dây chuyền cả một Stack lớn
     syncOptions:
-      - ServerSideApply=true      # Bắt buộc cho các file JSON > 256KB như node-exporter-full (459KB)
+      - ServerSideApply=true
       - CreateNamespace=false
-
