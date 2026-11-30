@@ -7,6 +7,7 @@ fetch:
 generate:
 > python3 ./scripts/generate-seaweedfs-dashboard.py
 > python3 ./scripts/generate-alloy-dashboard.py
+> python3 ./scripts/generate-k8s-logs-dashboard.py
 
 build: fetch generate
 

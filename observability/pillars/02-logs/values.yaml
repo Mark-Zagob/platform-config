@@ -136,5 +136,9 @@ monitoring:
       grafana_folder: "03-Platform-Services"
     defaultDashboardsEditable: false
     defaultDashboardsTimezone: browser
+  rules:
+    enabled: true
+  alerts:
+    enabled: true
   serviceMonitor:
     enabled: true

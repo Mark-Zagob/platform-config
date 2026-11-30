@@ -83,7 +83,20 @@ alloy:
           regex         = "(.+)"
           target_label  = "app"
         }
+        // Dự phòng nếu Pod không có nhãn app thì lấy tên container làm app
+        rule {
+          source_labels = ["app", "__meta_kubernetes_pod_container_name"]
+          regex         = "^$;(.+)"
+          replacement   = "$1"
+          target_label  = "app"
+        }
 
+        // Chuẩn hóa nhãn job="<namespace>/<app>" khớp 100% với bộ loki-mixin (0% phình Index)
+        rule {
+          source_labels = ["namespace", "app"]
+          separator     = "/"
+          target_label  = "job"
+        }
         // Nhãn tạm để đưa vào Structured Metadata ở bước xử lý (không làm phình Index)
         rule {
           source_labels = ["__meta_kubernetes_pod_name"]

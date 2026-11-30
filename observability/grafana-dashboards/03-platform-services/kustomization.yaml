@@ -14,3 +14,6 @@ configMapGenerator:
   - name: dash-plat-grafana-alloy
     files:
       - grafana-alloy.json=json/grafana-alloy.json
+  - name: dash-plat-k8s-logs-explorer
+    files:
+      - k8s-logs-explorer.json=json/k8s-logs-explorer.json
