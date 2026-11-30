@@ -2,15 +2,18 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
-  # 1. Gateway API HTTPRoutes
+  # 1. Gateway API HTTPRoutes (namespace: observability)
   - httproutes/alertmanager-httproute.yaml
   - httproutes/grafana-httproute.yaml
   - httproutes/prometheus-httproute.yaml
 
-  # 2. External VM ScrapeConfigs
+  # 2. External VM ScrapeConfigs (namespace: observability)
   - scrapeconfigs/external-lbs.yaml
 
-  # 3. Cluster ServiceMonitors & PodMonitors
+  # 3. Cluster ServiceMonitors & PodMonitors (namespace: observability)
   - monitors/storage-monitors.yaml
   - monitors/networking-monitors.yaml
   - monitors/platform-services-monitors.yaml
+
+  # 4. Cross-Namespace NetworkPolicies (namespace: longhorn-system)
+  - networkpolicies/allow-prometheus-scrape-longhorn.yaml
