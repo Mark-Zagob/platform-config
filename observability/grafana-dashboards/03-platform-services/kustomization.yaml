@@ -11,3 +11,6 @@ configMapGenerator:
   - name: dash-plat-argocd
     files:
       - argocd.json=json/argocd.json
+  - name: dash-plat-grafana-alloy
+    files:
+      - grafana-alloy.json=json/grafana-alloy.json
