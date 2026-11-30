@@ -1,3 +1,4 @@
+#For testing purposes, the apps continue to run within the default project
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
