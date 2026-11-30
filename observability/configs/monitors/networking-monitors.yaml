@@ -15,7 +15,8 @@ spec:
     - port: envoy-metrics
       interval: 15s
       relabelings:
-        - sourceLabels: [__meta_kubernetes_pod_node_name]
+        - action: replace
+          sourceLabels: [__meta_kubernetes_pod_node_name]
           targetLabel: node
 ---
 # 2. HUBBLE METRICS (OpenMetrics + Exemplars)
@@ -36,7 +37,8 @@ spec:
       interval: 15s
       enableHttp2: true
       relabelings:
-        - sourceLabels: [__meta_kubernetes_pod_node_name]
+        - action: replace
+          sourceLabels: [__meta_kubernetes_pod_node_name]
           targetLabel: node
 ---
 # 3. CILIUM OPERATOR (PodMonitor qua cổng annotation 9963)
@@ -55,7 +57,8 @@ spec:
   podMetricsEndpoints:
     - interval: 30s
       relabelings:
-        - sourceLabels: [__meta_kubernetes_pod_ip, __meta_kubernetes_pod_annotation_prometheus_io_port]
+        - action: replace
+          sourceLabels: [__meta_kubernetes_pod_ip, __meta_kubernetes_pod_annotation_prometheus_io_port]
           separator: ":"
           regex: "(.+):(.+)"
           replacement: "$1:$2"
@@ -79,8 +82,10 @@ spec:
       path: /metrics
       interval: 30s
       relabelings:
-        - sourceLabels: [__meta_kubernetes_pod_ip]
+        - action: replace
+          sourceLabels: [__meta_kubernetes_pod_ip]
           replacement: "${1}:10254"
           targetLabel: __address__
-        - targetLabel: job
+        - action: replace
+          targetLabel: job
           replacement: ingress-nginx-controller
