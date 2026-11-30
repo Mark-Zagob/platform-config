@@ -1,0 +1,174 @@
+crds:
+  # Tắt CRD PodLogs không cần thiết vì ta quản lý tập trung toàn bộ pipeline qua GitOps River
+  create: false
+
+alloy:
+  stabilityLevel: "generally-available"
+  # Tắt gửi telemetry ẩn danh ra Internet (tránh lỗi timeout qua Proxy)
+  enableReporting: false
+  # Lưu vị trí đọc file log (WAL/positions) bền vững trên đĩa host, không mất dấu khi nâng cấp Pod
+  storagePath: /var/lib/alloy
+
+  mounts:
+    varlog: true
+    extra:
+      - name: alloy-data
+        mountPath: /var/lib/alloy
+
+  # Chuẩn Hardening trên RHEL 10 (SELinux Enforcing): đọc /var/log/pods không cần bật privileged: true
+  securityContext:
+    runAsUser: 0
+    runAsGroup: 0
+    seLinuxOptions:
+      type: spc_t
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+  configMap:
+    create: true
+    content: |-
+      logging {
+        level  = "warn"
+        format = "logfmt"
+      }
+
+      // 1. Chỉ khám phá các Pod đang chạy trên CHÍNH NODE HIỆN TẠI (bảo vệ kube-apiserver)
+      discovery.kubernetes "node_pods" {
+        role = "pod"
+        selectors {
+          role  = "pod"
+          field = "spec.nodeName=" + coalesce(sys.env("HOSTNAME"), constants.hostname)
+        }
+      }
+
+      // 2. Trích xuất Metadata & xây dựng đường dẫn trực tiếp tới file log của containerd
+      discovery.relabel "pod_logs" {
+        targets = discovery.kubernetes.node_pods.targets
+
+        // Bỏ qua các Pod đã kết thúc vòng đời
+        rule {
+          source_labels = ["__meta_kubernetes_pod_phase"]
+          regex         = "Pending|Succeeded|Failed|Completed"
+          action        = "drop"
+        }
+
+        // Nhãn Index (biến động thấp): namespace, container, app
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label  = "namespace"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          target_label  = "container"
+        }
+
+        // Hỗ trợ đồng thời chuẩn nhãn của Cilium (k8s-app), Bosch iro-lab-* (app) và Helm chuẩn
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_k8s_app"]
+          regex         = "(.+)"
+          target_label  = "app"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app"]
+          regex         = "(.+)"
+          target_label  = "app"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+          regex         = "(.+)"
+          target_label  = "app"
+        }
+
+        // Nhãn tạm để đưa vào Structured Metadata ở bước xử lý (không làm phình Index)
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label  = "pod"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_node_name"]
+          target_label  = "node_name"
+        }
+
+        // Ánh xạ chính xác cấu trúc /var/log/pods/<ns>_<pod>_<uid>/<container>/*.log
+        rule {
+          source_labels = [
+            "__meta_kubernetes_namespace",
+            "__meta_kubernetes_pod_name",
+            "__meta_kubernetes_pod_uid",
+          ]
+          separator    = "_"
+          target_label = "__pod_dir"
+        }
+        rule {
+          source_labels = ["__pod_dir", "__meta_kubernetes_pod_container_name"]
+          separator     = "/"
+          replacement   = "/var/log/pods/$1/*.log"
+          target_label  = "__path__"
+        }
+      }
+
+      // 3. Khớp danh sách file thực tế trên đĩa Node
+      local.file_match "pod_logs" {
+        path_targets = discovery.relabel.pod_logs.output
+        sync_period  = "10s"
+      }
+
+      // 4. Đọc luồng file (tail_from_end tránh xả ồ ạt log lịch sử cũ trong lần đầu khởi chạy)
+      loki.source.file "pod_logs" {
+        targets       = local.file_match.pod_logs.targets
+        forward_to    = [loki.process.pod_logs.receiver]
+        tail_from_end = true
+      }
+
+      // 5. Giải mã CRI Containerd, chuyển nhãn biến động cao sang Structured Metadata & cắt nhãn filename
+      loki.process "pod_logs" {
+        forward_to = [loki.write.loki_cluster.receiver]
+
+        stage.cri {}
+
+        stage.structured_metadata {
+          values = {
+            pod       = "",
+            node_name = "",
+          }
+        }
+
+        stage.label_drop {
+          values = ["filename"]
+        }
+      }
+
+      // 6. Đẩy nén qua cổng điều phối nội bộ loki-gateway
+      loki.write "loki_cluster" {
+        endpoint {
+          url = "http://loki-gateway.observability.svc.cluster.local/loki/api/v1/push"
+        }
+        external_labels = {
+          cluster = "iro-lab-vn",
+        }
+      }
+
+controller:
+  type: daemonset
+  # Cho phép chạy trên cả node Control Plane si0vm13255 để thu thập log etcd & kube-apiserver
+  tolerations:
+    - effect: NoSchedule
+      operator: Exists
+    - effect: NoExecute
+      operator: Exists
+  volumes:
+    extra:
+      - name: alloy-data
+        hostPath:
+          path: /var/lib/alloy
+          type: DirectoryOrCreate
+
+# Tự động tạo ServiceMonitor để Prometheus giám sát sức khỏe của chính 4 Pod Alloy
+serviceMonitor:
+  enabled: true
+  interval: 30s
