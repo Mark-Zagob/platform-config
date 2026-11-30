@@ -122,7 +122,7 @@ alloy:
       loki.source.file "pod_logs" {
         targets       = local.file_match.pod_logs.targets
         forward_to    = [loki.process.pod_logs.receiver]
-        tail_from_end = true
+        tail_from_end = false
       }
 
       // 5. Giải mã CRI Containerd, chuyển nhãn biến động cao sang Structured Metadata & cắt nhãn filename
