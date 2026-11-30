@@ -1,0 +1,63 @@
+# Quản lý tập trung ScrapeConfig cho cặp External HAProxy LB (si0vm13255 & si0vm13256)
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: haproxy-primary
+  namespace: observability
+  labels:
+    app.kubernetes.io/part-of: observability-lab
+spec:
+  metricsPath: /metrics
+  scheme: HTTP
+  relabelings:
+    - action: replace
+      replacement: haproxy
+      targetLabel: job
+  staticConfigs:
+    - labels:
+        hostname: si0vm13255
+        role: primary-lb
+      targets:
+        - 10.62.107.235:8404
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: haproxy-secondary
+  namespace: observability
+  labels:
+    app.kubernetes.io/part-of: observability-lab
+spec:
+  metricsPath: /metrics
+  scheme: HTTP
+  relabelings:
+    - action: replace
+      replacement: haproxy
+      targetLabel: job
+  staticConfigs:
+    - labels:
+        hostname: si0vm13256
+        role: secondary-lb
+      targets:
+        - 10.62.107.236:8404
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: node-exporter-secondary-lb
+  namespace: observability
+  labels:
+    app.kubernetes.io/part-of: observability-lab
+spec:
+  metricsPath: /metrics
+  scheme: HTTP
+  relabelings:
+    - action: replace
+      replacement: node-exporter
+      targetLabel: job
+  staticConfigs:
+    - labels:
+        hostname: si0vm13256
+        role: secondary-lb
+      targets:
+        - 10.62.107.236:9100
