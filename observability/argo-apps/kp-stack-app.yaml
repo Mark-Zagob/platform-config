@@ -4,20 +4,23 @@ metadata:
   name: kube-prometheus-stack
   namespace: argocd
 spec:
-  project: default
-  source:
-    repoURL: https://github.boschdevcloud.com/TUD7HC/iro-lab-vn-gitops.git
-    targetRevision: main
-    path: ./observability/kube-prometheus-stack/
-    helm:
-      # BẮT BUỘC giữ đúng tên này để khớp với Grafana, Node-Exporter và PVC hiện tại
-      releaseName: kube-prometheus-stack
-      valueFiles:
-        - custom-values.yaml
+  project: observability
+  sources:
+    # Nguồn 1: Kéo trực tiếp Helm Chart OCI 93.11.0 qua Proxy
+    - repoURL: ghcr.io/prometheus-community/charts
+      chart: kube-prometheus-stack
+      targetRevision: 93.11.0
+      helm:
+        releaseName: kube-prometheus-stack
+        valueFiles:
+          - $values/observability/values/kp-stack-values.yaml
+    # Nguồn 2: Tham chiếu tới Git nội bộ chỉ để đọc file kp-stack-values.yaml
+    - repoURL: https://github.boschdevcloud.com/TUD7HC/iro-lab-vn-gitops.git
+      targetRevision: main
+      ref: values
   destination:
     server: https://kubernetes.default.svc
     namespace: observability
-  # Bỏ qua khác biệt caBundle do Operator tự động patch vào Webhook để tránh báo OutOfSync ảo
   ignoreDifferences:
     - group: admissionregistration.k8s.io
       kind: MutatingWebhookConfiguration
@@ -28,8 +31,7 @@ spec:
       jqPathExpressions:
         - .webhooks[]?.clientConfig.caBundle
   syncPolicy:
-    # CHƯA bật automated ở bước đầu tiên để đối chiếu Diff bằng mắt trước
     syncOptions:
-      - ServerSideApply=true          # Bắt buộc để không lỗi CRD > 256KB annotation
-      - CreateNamespace=false         # Namespace observability đã có sẵn
+      - ServerSideApply=true
+      - CreateNamespace=false
       - RespectIgnoreDifferences=true
