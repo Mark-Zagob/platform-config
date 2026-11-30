@@ -1,0 +1,140 @@
+deploymentMode: SimpleScalable
+
+loki:
+  auth_enabled: false
+
+  commonConfig:
+    replication_factor: 2
+
+  # Chuẩn lưu trữ mới nhất TSDB v13 trên Object Storage S3
+  schemaConfig:
+    configs:
+      - from: "2024-04-01"
+        store: tsdb
+        object_store: s3
+        schema: v13
+        index:
+          prefix: loki_index_
+          period: 24h
+
+  storage:
+    type: s3
+    bucketNames:
+      chunks: loki-chunks
+      ruler: loki-ruler
+      admin: loki-admin
+    s3:
+      endpoint: http://seaweedfs-s3.seaweedfs.svc.cluster.local:8333
+      region: us-east-1
+      accessKeyId: "${S3_ACCESS_KEY_ID}"
+      secretAccessKey: "${S3_SECRET_ACCESS_KEY}"
+      s3ForcePathStyle: true
+      insecure: true
+
+  # Bật tự động dọn log cũ sau 14 ngày (đồng bộ với chu kỳ 14d của Prometheus)
+  compactor:
+    retention_enabled: true
+    delete_request_store: s3
+
+  limits_config:
+    retention_period: 14d
+    allow_structured_metadata: true
+    volume_enabled: true
+    reject_old_samples: true
+    reject_old_samples_max_age: 168h
+
+# Tắt các thành phần Monolithic và Canary sinh log rác thử nghiệm
+singleBinary:
+  replicas: 0
+test:
+  enabled: false
+lokiCanary:
+  enabled: false
+
+# 1. Đường Ghi (Stateful WAL -> Flush xuống SeaweedFS S3)
+write:
+  replicas: 2
+  extraArgs:
+    - -config.expand-env=true
+  extraEnvFrom:
+    - secretRef:
+        name: loki-s3-credentials
+  nodeSelector:
+    node-role.lab/dataplane: "true"
+  persistence:
+    storageClass: longhorn-lab-1rep
+    size: 10Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 1536Mi
+
+# 2. Đường Đọc (Stateless -> Cô lập hoàn toàn truy vấn nặng khỏi đường Ghi)
+read:
+  replicas: 2
+  extraArgs:
+    - -config.expand-env=true
+  extraEnvFrom:
+    - secretRef:
+        name: loki-s3-credentials
+  nodeSelector:
+    node-role.lab/dataplane: "true"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 1536Mi
+
+# 3. Đường Nền (Compactor nén Index, xóa Retention & Ruler đánh giá cảnh báo Log)
+backend:
+  replicas: 2
+  extraArgs:
+    - -config.expand-env=true
+  extraEnvFrom:
+    - secretRef:
+        name: loki-s3-credentials
+  nodeSelector:
+    node-role.lab/dataplane: "true"
+  persistence:
+    storageClass: longhorn-lab-1rep
+    size: 5Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+# 4. Cổng điều phối nội bộ (tự định tuyến Push -> Write và Query -> Read)
+gateway:
+  enabled: true
+  replicas: 2
+  nodeSelector:
+    node-role.lab/dataplane: "true"
+
+# 5. Memcached 2 tầng (Tinh chỉnh RAM vừa vặn thay vì mặc định 8GiB)
+resultsCache:
+  enabled: true
+  allocatedMemory: 512
+  nodeSelector:
+    node-role.lab/dataplane: "true"
+
+chunksCache:
+  enabled: true
+  allocatedMemory: 1024
+  nodeSelector:
+    node-role.lab/dataplane: "true"
+
+# 6. Tự động tạo bộ Dashboard vận hành Loki chính hãng vào thư mục 03-Platform-Services
+monitoring:
+  dashboards:
+    enabled: true
+    annotations:
+      grafana_folder: "03-Platform-Services"
+    defaultDashboardsEditable: false
+    defaultDashboardsTimezone: browser
+  serviceMonitor:
+    enabled: true
