@@ -14,3 +14,6 @@ configMapGenerator:
   - name: dash-infra-ingress-nginx
     files:
       - ingress-nginx.json=json/ingress-nginx.json
+  - name: dash-infra-cilium-envoy
+    files:
+      - cilium-envoy.json=json/cilium-envoy.json
