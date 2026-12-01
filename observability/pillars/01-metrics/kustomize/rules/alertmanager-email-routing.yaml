@@ -13,8 +13,15 @@ spec:
     routes:
       - matchers:
           - name: alertname
-            matchType: "=~"
-            value: "Watchdog|InfoInhibitor"
+            matchType: "="
+            value: "Watchdog"
+        receiver: email-watchdog-heartbeat
+        groupWait: 10s
+        repeatInterval: 24h
+      - matchers:
+          - name: alertname
+            matchType: "="
+            value: "InfoInhibitor"
         receiver: null-sink
       - matchers:
           - name: severity
@@ -36,17 +43,27 @@ spec:
         groupWait: 30s
         repeatInterval: 12h
   inhibitRules:
-    - sourceMatchers:
+    - sourceMatch:
         - name: severity
           matchType: "="
           value: critical
-      targetMatchers:
+      targetMatch:
         - name: severity
           matchType: "=~"
           value: "warning|info"
       equal: ["namespace", "alertname"]
   receivers:
     - name: null-sink
+    - name: email-watchdog-heartbeat
+      emailConfigs:
+        - to: "tud7hc@bosch.com"
+          from: "alertmanager@lab-tud.rb-ias.bosch.com"
+          smarthost: "mailpit.observability.svc.cluster.local:1025"
+          requireTLS: false
+          sendResolved: false
+          headers:
+            - key: Subject
+              value: "[HEARTBEAT - OK] Hệ thống Cảnh báo K8s vẫn hoạt động thông suốt"
     - name: email-sre-warning
       emailConfigs:
         - to: "tud7hc@bosch.com"
