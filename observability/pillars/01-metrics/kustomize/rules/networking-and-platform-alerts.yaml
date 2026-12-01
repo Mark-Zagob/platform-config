@@ -1,0 +1,67 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: platform-networking-and-ops-alerts
+  namespace: observability
+spec:
+  groups:
+    - name: networking.platform.rules
+      rules:
+        - alert: CiliumEnvoyProxyDown
+          expr: envoy_server_live{job="cilium-envoy"} != 1
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Cilium Envoy Proxy trên node {{ $labels.node }} ngừng hoạt động"
+            description: "Envoy proxy tại {{ $labels.node }} báo trạng thái không sẵn sàng quá 2 phút."
+
+        - alert: CiliumGatewayTLSCertExpiringSoon
+          expr: envoy_server_days_until_first_cert_expiring{job="cilium-envoy"} < 14
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Chứng chỉ TLS trên Cilium Gateway còn dưới 14 ngày là hết hạn"
+            description: "Chứng chỉ HTTPS trên {{ $labels.node }} chỉ còn {{ $value }} ngày hiệu lực."
+
+        - alert: CiliumGatewayHigh5xxRate
+          expr: >
+            (
+              sum by (node) (rate(envoy_http_downstream_rq_xx{job="cilium-envoy", envoy_http_conn_manager_prefix=~"listener-.*", envoy_response_code_class="5"}[5m]))
+              /
+              clamp_min(sum by (node) (rate(envoy_http_downstream_rq_completed{job="cilium-envoy", envoy_http_conn_manager_prefix=~"listener-.*"}[5m])), 0.1)
+            ) * 100 > 5
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Tỷ lệ lỗi HTTP 5xx qua Cilium Gateway ({{ $labels.node }}) vượt 5%"
+            description: "Tỷ lệ phản hồi 5xx hiện tại là {{ $value | printf \"%.2f\" }}% trong 5 phút qua."
+
+        - alert: GrafanaAlloyDroppingLogs
+          expr: sum by (pod) (increase(loki_write_dropped_entries_total{job="alloy"}[5m])) > 0
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Grafana Alloy ({{ $labels.pod }}) đang làm rơi rớt dòng Log!"
+            description: "Pod {{ $labels.pod }} đã đánh rơi {{ $value | printf \"%.0f\" }} bản ghi log không đẩy được vào Loki."
+
+        - alert: ArgoCDApplicationDegraded
+          expr: argocd_app_info{health_status=~"Degraded|Missing"} == 1
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Ứng dụng ArgoCD {{ $labels.name }} rơi vào trạng thái {{ $labels.health_status }}"
+            description: "Ứng dụng {{ $labels.name }} không khỏe mạnh liên tục hơn 10 phút."
+
+        - alert: ArgoCDAutoSyncStuckOutOfSync
+          expr: argocd_app_info{autosync_enabled="true", sync_status="OutOfSync"} == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Ứng dụng Auto-Sync {{ $labels.name }} bị kẹt OutOfSync quá 30 phút"
+            description: "Ứng dụng {{ $labels.name }} có bật đồng bộ tự động nhưng không thể áp dụng cấu hình mới."

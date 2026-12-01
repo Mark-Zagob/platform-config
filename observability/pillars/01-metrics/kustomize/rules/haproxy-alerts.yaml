@@ -1,0 +1,48 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: platform-haproxy-alerts
+  namespace: observability
+spec:
+  groups:
+    - name: haproxy.rules
+      rules:
+        - alert: HAProxyInstanceDown
+          expr: up{job="haproxy"} == 0
+          for: 1m
+          labels:
+            severity: critical
+            namespace: external-lb
+          annotations:
+            summary: "Máy chủ HAProxy {{ $labels.hostname }} ({{ $labels.role }}) mất kết nối"
+            description: "Node {{ $labels.instance }} ngừng phản hồi metrics quá 1 phút — cụm K8s đang mất dự phòng HA cho VIP 10.62.107.240!"
+
+        - alert: HAProxyBackendCompletelyDown
+          expr: haproxy_backend_status{job="haproxy", state="DOWN"} == 1
+          for: 1m
+          labels:
+            severity: critical
+            namespace: external-lb
+          annotations:
+            summary: "Toàn bộ Backend {{ $labels.proxy }} trên {{ $labels.hostname }} bị DOWN"
+            description: "Không còn server khỏe mạnh nào trong pool {{ $labels.proxy }} tại LB {{ $labels.hostname }}."
+
+        - alert: HAProxyBackendServerDown
+          expr: haproxy_server_status{job="haproxy", state="DOWN"} == 1
+          for: 3m
+          labels:
+            severity: warning
+            namespace: external-lb
+          annotations:
+            summary: "Node đích {{ $labels.server }} trong pool {{ $labels.proxy }} bị DOWN"
+            description: "HAProxy {{ $labels.hostname }} đánh dấu server {{ $labels.server }} không vượt qua health-check quá 3 phút."
+
+        - alert: HAProxyHighSessionSaturation
+          expr: (haproxy_frontend_current_sessions{job="haproxy"} / clamp_min(haproxy_frontend_limit_sessions{job="haproxy"}, 1)) * 100 > 80
+          for: 5m
+          labels:
+            severity: warning
+            namespace: external-lb
+          annotations:
+            summary: "Kết nối vào frontend {{ $labels.proxy }} ({{ $labels.hostname }}) vượt 80%"
+            description: "Lượng session hiện tại đạt {{ $value | printf \"%.1f\" }}% giới hạn maxconn."

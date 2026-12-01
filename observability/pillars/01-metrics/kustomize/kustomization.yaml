@@ -10,4 +10,8 @@ resources:
   - monitors/networking-monitors.yaml
   - monitors/platform-services-monitors.yaml
 
-  # PrometheusRules cảnh báo (sẽ bổ sung tại rules/)
+  # Alertmanager Routing & Custom SRE PrometheusRules
+  - rules/alertmanager-email-routing.yaml
+  - rules/haproxy-alerts.yaml
+  - rules/storage-alerts.yaml
+  - rules/networking-and-platform-alerts.yaml

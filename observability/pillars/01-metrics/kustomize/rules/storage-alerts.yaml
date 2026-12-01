@@ -1,0 +1,65 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: platform-storage-alerts
+  namespace: observability
+spec:
+  groups:
+    - name: storage.longhorn.seaweedfs.rules
+      rules:
+        - alert: LonghornVolumeFaulted
+          expr: longhorn_volume_robustness{state="faulted"} == 1
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Ổ đĩa Longhorn PVC {{ $labels.pvc }} ({{ $labels.pvc_namespace }}) bị FAULTED"
+            description: "Volume {{ $labels.volume }} bị hỏng toàn bộ bản sao khả dụng, ứng dụng có nguy cơ mất truy cập dữ liệu!"
+
+        - alert: LonghornVolumeDegraded
+          expr: longhorn_volume_robustness{state="degraded"} == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Ổ đĩa Longhorn PVC {{ $labels.pvc }} bị mất bản sao dự phòng quá 15 phút"
+            description: "Volume {{ $labels.volume }} (namespace {{ $labels.pvc_namespace }}) đang chạy thiếu replica."
+
+        - alert: LonghornNodeStorageHigh
+          expr: (longhorn_node_storage_usage_bytes / clamp_min(longhorn_node_storage_capacity_bytes, 1)) * 100 > 80
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Dung lượng đĩa Longhorn trên node {{ $labels.node }} vượt 80%"
+            description: "Đĩa Longhorn tại {{ $labels.node }} đang dùng {{ $value | printf \"%.1f\" }}%."
+
+        - alert: SeaweedFSMasterLeaderAbnormal
+          expr: sum(SeaweedFS_master_is_leader{namespace="seaweedfs"}) != 1
+          for: 2m
+          labels:
+            severity: critical
+            namespace: seaweedfs
+          annotations:
+            summary: "Cụm SeaweedFS mất Raft Leader hoặc bị Split-Brain"
+            description: "Số lượng Master Leader hiện tại là {{ $value }} (trạng thái chuẩn bắt buộc bằng 1)."
+
+        - alert: SeaweedFSDiskOrQuarantineError
+          expr: (SeaweedFS_volumeServer_disk_error_status > 0) or (SeaweedFS_volumeServer_io_quarantine > 0)
+          for: 2m
+          labels:
+            severity: critical
+            namespace: seaweedfs
+          annotations:
+            summary: "Lỗi phần cứng I/O hoặc cách ly đĩa trên SeaweedFS Pod {{ $labels.pod }}"
+            description: "Volume Server {{ $labels.pod }} phát hiện lỗi đĩa vật lý hoặc bị đưa vào trạng thái quarantine."
+
+        - alert: SeaweedFSVolumeSlotsNearFull
+          expr: (sum by (pod) (SeaweedFS_volumeServer_volumes{namespace="seaweedfs"}) / clamp_min(sum by (pod) (SeaweedFS_volumeServer_max_volumes{namespace="seaweedfs"}), 1)) * 100 > 85
+          for: 10m
+          labels:
+            severity: warning
+            namespace: seaweedfs
+          annotations:
+            summary: "Khe Volume của SeaweedFS trên {{ $labels.pod }} đã lấp đầy trên 85%"
+            description: "Pod {{ $labels.pod }} đã cấp phát {{ $value | printf \"%.1f\" }}% số lượng maxVolumes."

@@ -6,6 +6,10 @@ resources:
   - httproutes/alertmanager-httproute.yaml
   - httproutes/grafana-httproute.yaml
   - httproutes/prometheus-httproute.yaml
+  - httproutes/mailpit-httproute.yaml
+
+  # Lab In-Cluster SMTP & Webmail Sink
+  - mailpit/mailpit.yaml
 
   # Cross-Namespace NetworkPolicies
   - networkpolicies/allow-prometheus-scrape-longhorn.yaml

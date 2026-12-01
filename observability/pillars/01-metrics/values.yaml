@@ -100,7 +100,11 @@ prometheus:
 
 # 3. CẤU HÌNH ALERTMANAGER BỀN VỮNG
 alertmanager:
-  alertmanagerSpec:
+alertmanagerSpec:
+    # Cho phép tự động nạp AlertmanagerConfig và định tuyến cảnh báo cho TẤT CẢ namespaces
+    alertmanagerConfigSelectorNilUsesHelmValues: false
+    alertmanagerConfigMatcherStrategy:
+      type: None
     externalUrl: https://alertmanager.lab-tud.rb-ias.bosch.com
     storage:
       volumeClaimTemplate:
