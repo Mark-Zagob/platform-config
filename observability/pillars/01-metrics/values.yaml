@@ -100,7 +100,8 @@ prometheus:
 
 # 3. CẤU HÌNH ALERTMANAGER BỀN VỮNG
 alertmanager:
-alertmanagerSpec:
+  enabled: true
+  alertmanagerSpec:
     # Cho phép tự động nạp AlertmanagerConfig và định tuyến cảnh báo cho TẤT CẢ namespaces
     alertmanagerConfigSelectorNilUsesHelmValues: false
     alertmanagerConfigMatcherStrategy:
