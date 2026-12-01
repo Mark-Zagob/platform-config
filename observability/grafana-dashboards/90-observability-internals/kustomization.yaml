@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: observability
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    grafana_folder: "90-Observability-Internals"
+configMapGenerator:
+  - name: dash-plat-grafana-alloy
+    files:
+      - grafana-alloy.json=json/grafana-alloy.json

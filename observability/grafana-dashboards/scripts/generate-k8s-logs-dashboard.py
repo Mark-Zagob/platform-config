@@ -177,7 +177,7 @@ dashboard = {
     "panels": panels,
 }
 
-out_path = Path(__file__).resolve().parent.parent / "03-platform-services" / "json" / "k8s-logs-explorer.json"
+out_path = Path(__file__).resolve().parent.parent / "04-logs-traces-profiles" / "json" / "k8s-logs-explorer.json"
 out_path.parent.mkdir(parents=True, exist_ok=True)
 out_path.write_text(json.dumps(dashboard, indent=2) + "\n", encoding="utf-8")
 print(f"[OK] Generated K8s Logs Explorer -> {out_path} ({out_path.stat().st_size} bytes)")

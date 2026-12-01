@@ -4,3 +4,5 @@ resources:
   - 01-infra-compute-storage
   - 02-infra-networking
   - 03-platform-services
+  - 04-logs-traces-profiles
+  - 90-observability-internals

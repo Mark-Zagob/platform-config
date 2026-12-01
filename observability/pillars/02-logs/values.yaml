@@ -133,7 +133,7 @@ monitoring:
   dashboards:
     enabled: true
     annotations:
-      grafana_folder: "03-Platform-Services"
+      grafana_folder: "90-Observability-Internals"
     defaultDashboardsEditable: false
     defaultDashboardsTimezone: browser
   rules:
