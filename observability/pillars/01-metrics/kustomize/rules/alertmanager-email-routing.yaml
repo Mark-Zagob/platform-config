@@ -15,9 +15,10 @@ spec:
           - name: alertname
             matchType: "="
             value: "Watchdog"
-        receiver: email-watchdog-heartbeat
-        groupWait: 10s
-        repeatInterval: 24h
+        receiver: watchdog-deadmansswitch
+        groupWait: 0s
+        groupInterval: 1m
+        repeatInterval: 2m
       - matchers:
           - name: alertname
             matchType: "="
@@ -54,16 +55,12 @@ spec:
       equal: ["namespace", "alertname"]
   receivers:
     - name: null-sink
-    - name: email-watchdog-heartbeat
-      emailConfigs:
-        - to: "tud7hc@bosch.com"
-          from: "alertmanager@lab-tud.rb-ias.bosch.com"
-          smarthost: "mailpit.observability.svc.cluster.local:1025"
-          requireTLS: false
+    - name: watchdog-deadmansswitch
+      webhookConfigs:
+        - urlSecret:
+            name: alertmanager-watchdog-webhook
+            key: url
           sendResolved: false
-          headers:
-            - key: Subject
-              value: "[HEARTBEAT - OK] Hệ thống Cảnh báo K8s vẫn hoạt động thông suốt"
     - name: email-sre-warning
       emailConfigs:
         - to: "tud7hc@bosch.com"
