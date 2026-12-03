@@ -1,0 +1,130 @@
+fullnameOverride: "alloy-ebpf"
+
+crds:
+  create: false
+
+alloy:
+  stabilityLevel: "generally-available"
+  enableReporting: false
+  storagePath: /tmp/alloy-ebpf
+
+  # Mở sẵn cả cổng nhận OTLP (4317/4318) phòng khi sau này có app muốn bắn SDK chủ động
+  extraPorts:
+    - name: otlp-grpc
+      port: 4317
+      targetPort: 4317
+      protocol: TCP
+    - name: otlp-http
+      port: 4318
+      targetPort: 4318
+      protocol: TCP
+
+  # Cấp quyền nạp eBPF uprobes/kprobes trên RHEL 10 (SELinux spc_t)
+  securityContext:
+    privileged: true
+    runAsUser: 0
+    runAsGroup: 0
+    seLinuxOptions:
+      type: spc_t
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+  configMap:
+    create: true
+    content: |-
+      logging {
+        level  = "warn"
+        format = "logfmt"
+      }
+
+      // 1. Cổng OTLP mở sẵn cho SDK / OpenTelemetry Operator (nếu dùng kết hợp sau này)
+      otelcol.receiver.otlp "default" {
+        grpc {
+          endpoint = "0.0.0.0:4317"
+        }
+        http {
+          endpoint = "0.0.0.0:4318"
+        }
+        output {
+          traces = [otelcol.processor.memory_limiter.default.input]
+        }
+      }
+
+      // 2. eBPF Zero-Code Auto-Instrumentation cho toàn bộ ứng dụng iro-lab* và rmq
+      beyla.ebpf "iro_lab_apm" {
+        attributes {
+          kubernetes {
+            enable = "true"
+          }
+        }
+
+        discovery {
+          // Cú pháp Glob (*): bắt trọn iro-lab, iro-lab-opbase-* và iro-lab-mongodb-*
+          instrument {
+            kubernetes {
+              namespace = "iro-lab*"
+            }
+          }
+          instrument {
+            kubernetes {
+              namespace = "rmq"
+            }
+          }
+        }
+
+        ebpf {
+          // Truyền mã W3C traceparent qua HTTP Header, an toàn tuyệt đối với Cilium CNI
+          context_propagation = "headers"
+        }
+
+        output {
+          traces = [otelcol.processor.memory_limiter.default.input]
+        }
+      }
+
+      // 3. Chốt chặn bảo vệ bộ nhớ Collector khi tải ứng dụng tăng cao
+      otelcol.processor.memory_limiter "default" {
+        check_interval         = "1s"
+        limit_percentage       = 80
+        spike_limit_percentage = 20
+        output {
+          traces = [otelcol.processor.batch.default.input]
+        }
+      }
+
+      // 4. Gom lô tối ưu băng thông mạng trước khi đẩy vào Tempo
+      otelcol.processor.batch "default" {
+        send_batch_size     = 1000
+        send_batch_max_size = 2000
+        timeout             = "2s"
+        output {
+          traces = [otelcol.exporter.otlp.tempo.input]
+        }
+      }
+
+      // 5. Đẩy luồng Trace về Grafana Tempo 3.1.1 qua OTLP gRPC nội bộ
+      otelcol.exporter.otlp "tempo" {
+        client {
+          endpoint = "tempo.observability.svc.cluster.local:4317"
+          tls {
+            insecure = true
+          }
+        }
+      }
+
+controller:
+  type: daemonset
+  # Bắt buộc bật hostPID để Beyla nhìn thấy tiến trình container trên từng Node
+  hostPID: true
+  # Chỉ chạy trên 3 node dataplane chứa ứng dụng, giữ sạch tuyệt đối cho Control Plane si0vm13255
+  nodeSelector:
+    node-role.lab/dataplane: "true"
+
+serviceMonitor:
+  enabled: true
+  interval: 30s
