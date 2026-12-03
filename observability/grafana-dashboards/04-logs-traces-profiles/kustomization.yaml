@@ -11,3 +11,6 @@ configMapGenerator:
   - name: dash-plat-k8s-logs-explorer
     files:
       - k8s-logs-explorer.json=json/k8s-logs-explorer.json
+  - name: dash-app-ebpf-apm
+    files:
+      - ebpf-apm-overview.json=json/ebpf-apm-overview.json

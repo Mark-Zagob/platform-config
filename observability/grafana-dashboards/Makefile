@@ -9,6 +9,7 @@ generate:
 > python3 ./scripts/generate-alloy-dashboard.py
 > python3 ./scripts/generate-k8s-logs-dashboard.py
 > python3 ./scripts/generate-cilium-envoy-dashboard.py
+> python3 ./scripts/generate-ebpf-apm-dashboard.py
 
 build: fetch generate
 
