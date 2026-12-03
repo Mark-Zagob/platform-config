@@ -164,6 +164,10 @@ grafana:
     datasources:
       enabled: true
       defaultDatasourceEnabled: true
+      exemplarTraceIdDestinations:
+        datasourceUid: tempo
+        traceIdLabelName: traceID
+        urlDisplayLabel: "View Trace in Tempo"
 
   # Tắt Ingress cũ để dùng Cilium Gateway API (HTTPRoute)
   ingress:

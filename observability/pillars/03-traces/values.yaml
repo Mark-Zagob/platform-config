@@ -1,0 +1,75 @@
+tempo:
+  reportingEnabled: false
+  retention: 336h
+
+  # Bật mở rộng biến môi trường từ Secret S3 (kiểu Map theo đúng schema của chart 3.2.1)
+  extraArgs:
+    config.expand-env: true
+  extraEnvFrom:
+    - secretRef:
+        name: tempo-s3-credentials
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
+
+  # Lưu trữ vParquet trên SeaweedFS S3, đệm WAL trên ổ nhanh Longhorn
+  storage:
+    trace:
+      backend: s3
+      s3:
+        bucket: tempo-traces
+        endpoint: seaweedfs-s3.seaweedfs.svc.cluster.local:8333
+        access_key: "${S3_ACCESS_KEY_ID}"
+        secret_key: "${S3_SECRET_ACCESS_KEY}"
+        insecure: true
+        forcepathstyle: true
+      wal:
+        path: /var/tempo/wal
+
+  # Bật Metrics Generator: tự sinh Service Graph & RED Span Metrics kèm Exemplars đẩy về Prometheus
+  metricsGenerator:
+    enabled: true
+    storage:
+      path: "/var/tempo/metrics"
+      remote_write:
+        - url: "http://kp-stack-prometheus.observability.svc.cluster.local:9090/api/v1/write"
+          send_exemplars: true
+    processor:
+      service_graphs:
+        wait: 10s
+        max_items: 10000
+        dimensions:
+          - k8s.namespace.name
+      span_metrics:
+        enable_target_info: true
+        dimensions:
+          - k8s.namespace.name
+          - http.request.method
+          - http.response.status_code
+
+  overrides:
+    defaults:
+      metrics_generator:
+        processors:
+          - service-graphs
+          - span-metrics
+          - local-blocks
+
+# Ổ đĩa bền vững cho WAL của Trace và Metrics Generator
+persistence:
+  enabled: true
+  storageClassName: longhorn-lab-1rep
+  accessModes:
+    - ReadWriteOnce
+  size: 10Gi
+
+nodeSelector:
+  node-role.lab/dataplane: "true"
+
+serviceMonitor:
+  enabled: true
+  interval: 30s

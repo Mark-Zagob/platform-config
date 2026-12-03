@@ -20,3 +20,9 @@ data:
         jsonData:
           maxLines: 2000
           timeout: 60
+          derivedFields:
+            - datasourceUid: tempo
+              matcherRegex: "(?:trace_id|traceID|traceId)[=:\"\\s]+([a-fA-F0-9]{32})"
+              name: TraceID
+              url: "$${__value.raw}"
+              urlDisplayLabel: "View Trace in Tempo"
