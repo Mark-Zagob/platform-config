@@ -64,6 +64,7 @@ prometheus:
     walCompression: true
 
     # Bật sẵn tính năng lưu Exemplars để ở Phase 3 click từ biểu đồ Metrics nhảy thẳng sang Trace (Tempo)
+    enableRemoteWriteReceiver: true
     enableFeatures:
       - exemplar-storage
 
