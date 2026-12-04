@@ -14,3 +14,6 @@ configMapGenerator:
   - name: dash-app-ebpf-apm
     files:
       - ebpf-apm-overview.json=json/ebpf-apm-overview.json
+  - name: dash-app-ebpf-flamegraph
+    files:
+      - ebpf-flamegraph-explorer.json=json/ebpf-flamegraph-explorer.json

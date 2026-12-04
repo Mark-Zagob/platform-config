@@ -38,7 +38,7 @@ data:
             datasourceUid: pyroscope
             customQuery: true
             profileTypeId: "process_cpu:cpu:nanoseconds:cpu:nanoseconds"
-            query: '{service_name="${__span.tags["service.name"]}"}'
+            query: '{namespace="${__span.tags["k8s.namespace.name"]}", pod="${__span.tags["k8s.pod.name"]}"}'
           serviceMap:
             datasourceUid: prometheus
           nodeGraph:
