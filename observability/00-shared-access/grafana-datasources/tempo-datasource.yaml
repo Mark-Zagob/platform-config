@@ -34,6 +34,11 @@ data:
             tags:
               - key: service.name
                 value: service
+          tracesToProfiles:
+            datasourceUid: pyroscope
+            customQuery: true
+            profileTypeId: "process_cpu:cpu:nanoseconds:cpu:nanoseconds"
+            query: '{service_name="${__span.tags["service.name"]}"}'
           serviceMap:
             datasourceUid: prometheus
           nodeGraph:

@@ -14,6 +14,7 @@ resources:
   # Cross-Namespace NetworkPolicies
   - networkpolicies/allow-prometheus-scrape-longhorn.yaml
 
-  # Cross-Pillar Grafana Datasources (Loki & Tempo)
+  # Cross-Pillar Grafana Datasources (Loki, Tempo & Pyroscope)
   - grafana-datasources/loki-datasource.yaml
   - grafana-datasources/tempo-datasource.yaml
+  - grafana-datasources/pyroscope-datasource.yaml

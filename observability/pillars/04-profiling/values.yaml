@@ -1,0 +1,54 @@
+pyroscope:
+  replicaCount: 1
+  # Cho phép tự ghi nhận Flamegraph của chính Pyroscope để test ngay trên UI
+  disableSelfProfile: false
+
+  extraArgs:
+    log.level: info
+    config.expand-env: "true"
+
+  extraEnvFrom:
+    - secretRef:
+        name: pyroscope-s3-credentials
+
+  podDisruptionBudget:
+    enabled: false
+
+  nodeSelector:
+    node-role.lab/dataplane: "true"
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
+
+  persistence:
+    enabled: true
+    storageClassName: longhorn-lab-1rep
+    accessModes:
+      - ReadWriteOnce
+    size: 5Gi
+
+  config: |
+    storage:
+      backend: s3
+      s3:
+        endpoint: "seaweedfs-s3.seaweedfs.svc.cluster.local:8333"
+        bucket_name: "pyroscope-profiles"
+        access_key_id: "${S3_ACCESS_KEY_ID}"
+        secret_access_key: "${S3_SECRET_ACCESS_KEY}"
+        insecure: true
+
+# Bắt buộc tắt Alloy & MinIO con đi kèm chart để dùng hệ thống dùng chung của cụm
+alloy:
+  enabled: false
+agent:
+  enabled: false
+minio:
+  enabled: false
+
+serviceMonitor:
+  enabled: true
+  interval: 30s
