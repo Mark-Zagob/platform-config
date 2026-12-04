@@ -1,0 +1,54 @@
+services:
+  haproxy:
+    image: haproxy:3.0.5
+    container_name: haproxy
+    restart: unless-stopped
+    network_mode: host
+    user: "0:0"
+    security_opt:
+      - label=disable
+    volumes:
+      - './haproxy:/usr/local/etc/haproxy:ro'
+
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:v1.8.2
+    container_name: node-exporter
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    security_opt:
+      - label=disable
+    volumes:
+      - '/:/host:ro,rslave'
+    command:
+      - '--path.rootfs=/host'
+      - '--web.listen-address=:9100'
+      - '--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+|var/lib/kubelet/.+)($|/)'
+
+  healthchecks:
+    image: docker.io/healthchecks/healthchecks:latest
+    container_name: healthchecks
+    restart: unless-stopped
+    security_opt:
+      - label=disable
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      - DB=sqlite
+      - DB_NAME=/data/hc.sqlite
+      - DEBUG=False
+      - SECRET_KEY=bc28b7da6eacb0bf2e10f5626634125522033a709115574a
+      - SITE_NAME=IRO-Lab Dead Man Switch
+      - SITE_ROOT=https://10.62.107.236
+      - ALLOWED_HOSTS=*
+      - REGISTRATION_OPEN=False
+      - EMAIL_USE_VERIFICATION=False
+      - DEFAULT_FROM_EMAIL=watchdog-external@si0vm13256.bosch.com
+      - EMAIL_HOST=10.62.107.237
+      - EMAIL_PORT=31025
+      - EMAIL_USE_TLS=False
+    volumes:
+      - healthchecks-data:/data
+
+volumes:
+  healthchecks-data:
