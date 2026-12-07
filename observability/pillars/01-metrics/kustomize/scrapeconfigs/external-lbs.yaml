@@ -61,3 +61,24 @@ spec:
         role: secondary-lb
       targets:
         - 10.62.107.236:9100
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: alloy-cadvisor-si0vm13256
+  namespace: observability
+  labels:
+    app.kubernetes.io/part-of: observability-lab
+spec:
+  metricsPath: /api/v0/component/prometheus.exporter.cadvisor.docker_containers/metrics
+  scheme: HTTP
+  relabelings:
+    - action: replace
+      replacement: docker-cadvisor
+      targetLabel: job
+  staticConfigs:
+    - labels:
+        hostname: si0vm13256
+        role: secondary-lb-and-mbs4m-poc
+      targets:
+        - 10.62.107.236:12345

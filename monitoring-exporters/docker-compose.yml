@@ -25,6 +25,29 @@ services:
       - '--web.listen-address=:9100'
       - '--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+|var/lib/kubelet/.+)($|/)'
 
+  alloy:
+    image: docker.io/grafana/alloy:v1.8.3
+    container_name: alloy
+    user: "0:0"
+    restart: unless-stopped
+    network_mode: host
+    security_opt:
+      - label=disable
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - './alloy/config.alloy:/etc/alloy/config.alloy:ro'
+      - 'alloy-data:/var/lib/alloy/data'
+      - '/:/rootfs:ro'
+      - '/var/run:/var/run:ro'
+      - '/sys:/sys:ro'
+      - '/var/lib/docker:/var/lib/docker:ro'
+      - '/dev/disk:/dev/disk:ro'
+
+
   healthchecks:
     image: docker.io/healthchecks/healthchecks:latest
     container_name: healthchecks
@@ -52,3 +75,4 @@ services:
 
 volumes:
   healthchecks-data:
+  alloy-data:
