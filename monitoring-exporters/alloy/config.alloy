@@ -1,0 +1,93 @@
+logging {
+  level  = "warn"
+  format = "logfmt"
+}
+
+// =============================================================================
+// 1. THU THẬP DOCKER LOGS -> LOKI K8S (:31100)
+// =============================================================================
+discovery.docker "local_containers" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "10s"
+}
+
+discovery.relabel "docker_logs" {
+  targets = discovery.docker.local_containers.targets
+
+  // Gắn namespace giả lập để xem ngay trên Dashboard K8s Pod Logs sẵn có
+  rule {
+    replacement  = "vm-si0vm13256"
+    target_label = "namespace"
+  }
+
+  // Bỏ dấu '/' đầu tên container (vd: nexeed-forwarder-app-EM-9050-SRS)
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/?(.*)"
+    target_label  = "container"
+  }
+
+  // Đặt nhãn pod = tên container để tương thích hoàn toàn mọi bộ lọc Dashboard
+  rule {
+    source_labels = ["container"]
+    target_label  = "pod"
+  }
+
+  // Ưu tiên lấy tên docker-compose service cho nhãn 'app', fallback về tên container
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    regex         = "(.+)"
+    target_label  = "app"
+  }
+  rule {
+    source_labels = ["app", "container"]
+    regex         = "^$;(.+)"
+    replacement   = "$1"
+    target_label  = "app"
+  }
+
+  rule {
+    source_labels = ["namespace", "app"]
+    separator     = "/"
+    target_label  = "job"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "compose_project"
+  }
+}
+
+loki.source.docker "vm_containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.docker_logs.output
+  forward_to = [loki.process.vm_logs.receiver]
+}
+
+loki.process "vm_logs" {
+  forward_to = [loki.write.k8s_loki.receiver]
+
+  stage.structured_metadata {
+    values = {
+      compose_project = "",
+    }
+  }
+}
+
+loki.write "k8s_loki" {
+  endpoint {
+    url = "http://10.62.107.237:31100/loki/api/v1/push"
+  }
+  external_labels = {
+    cluster  = "iro-lab-vn",
+    hostname = "si0vm13256",
+  }
+}
+
+// =============================================================================
+// 2. CONTAINER METRICS (cAdvisor cho RHEL 8 cgroup v1) -> Mở ở :12345
+// =============================================================================
+prometheus.exporter.cadvisor "docker_containers" {
+  docker_host = "unix:///var/run/docker.sock"
+  docker_only = true
+}
